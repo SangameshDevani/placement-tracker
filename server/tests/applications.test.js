@@ -244,6 +244,47 @@ describe('Applications API', () => {
   });
 
   describe('stats', () => {
+    test('uses the browser date for overdue and upcoming deadlines at 00:15 IST', async () => {
+      await createApplication(token, { company: 'Yesterday', status: 'Applied', deadline: '2025-01-01' });
+      await createApplication(token, { company: 'Today', status: 'Applied', deadline: '2025-01-02' });
+      await createApplication(token, { company: 'Last upcoming day', status: 'Applied', deadline: '2025-01-09' });
+      await createApplication(token, { company: 'Outside upcoming window', status: 'Applied', deadline: '2025-01-10' });
+
+      const previousTimezone = process.env.TZ;
+      process.env.TZ = 'Asia/Kolkata';
+      jest.useFakeTimers({
+        doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+      }).setSystemTime(new Date('2025-01-01T18:45:00.000Z'));
+      try {
+        expect(new Date().toString()).toContain('Jan 02 2025');
+
+        const res = await request(app)
+          .get('/api/applications/stats?today=2025-01-02')
+          .set(authed(token));
+        expect(res.status).toBe(200);
+        expect(res.body.data.overdue).toBe(1);
+        expect(res.body.data.upcoming.map((app) => app.company)).toEqual(['Today', 'Last upcoming day']);
+
+        const utcDefault = await request(app).get('/api/applications/stats').set(authed(token));
+        expect(utcDefault.status).toBe(200);
+        expect(utcDefault.body.data.overdue).toBe(0);
+        expect(utcDefault.body.data.upcoming.map((app) => app.company)).toEqual(['Yesterday', 'Today']);
+      } finally {
+        jest.useRealTimers();
+        if (previousTimezone === undefined) delete process.env.TZ;
+        else process.env.TZ = previousTimezone;
+      }
+    });
+
+    test('rejects invalid today query dates', async () => {
+      const res = await request(app)
+        .get('/api/applications/stats?today=2025-02-30')
+        .set(authed(token));
+
+      expect(res.status).toBe(400);
+      expect(res.body.details.map((detail) => detail.field)).toContain('today');
+    });
+
     test('returns counts per status, upcoming deadlines and overdue count', async () => {
       await createApplication(token, { company: 'A', status: 'Applied', deadline: daysFromNow(2) });
       await createApplication(token, { company: 'B', status: 'Applied', deadline: daysFromNow(-3) });

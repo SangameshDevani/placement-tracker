@@ -6,6 +6,7 @@ import Filters from '../components/Filters.jsx';
 import ApplicationTable from '../components/ApplicationTable.jsx';
 import ApplicationForm from '../components/ApplicationForm.jsx';
 import HistoryModal from '../components/HistoryModal.jsx';
+import { localDateString } from '../utils.js';
 
 const DEFAULT_FILTERS = { q: '', status: '', sort: 'newest', page: 1 };
 
@@ -34,7 +35,7 @@ export default function Dashboard() {
   }, [filters.q]);
 
   const loadStats = useCallback(() => {
-    api.stats().then(({ data }) => setStats(data)).catch(() => {});
+    api.stats({ today: localDateString() }).then(({ data }) => setStats(data)).catch(() => {});
   }, []);
 
   const loadList = useCallback(async () => {

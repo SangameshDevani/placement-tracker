@@ -43,4 +43,15 @@ const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 
-module.exports = { createApplicationSchema, updateApplicationSchema, listQuerySchema };
+const statsQuerySchema = z.object({
+  today: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Today must be a date in YYYY-MM-DD format')
+    .refine((value) => {
+      const date = new Date(`${value}T00:00:00.000Z`);
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }, 'Today must be a valid calendar date')
+    .optional(),
+});
+
+module.exports = { createApplicationSchema, updateApplicationSchema, listQuerySchema, statsQuerySchema };

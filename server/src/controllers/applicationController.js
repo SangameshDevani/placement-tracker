@@ -93,9 +93,9 @@ exports.stats = asyncHandler(async (req, res) => {
   });
   const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
 
-  // Deadlines are stored as dates; compare against the start of today (UTC).
-  const now = new Date();
-  const startOfToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  // Deadlines are date-only values stored at UTC midnight; use the requested calendar date.
+  const today = req.validatedQuery.today || new Date().toISOString().slice(0, 10);
+  const startOfToday = new Date(`${today}T00:00:00.000Z`);
   const in7Days = new Date(startOfToday.getTime() + 7 * 24 * 60 * 60 * 1000);
 
   const [upcoming, overdue] = await Promise.all([

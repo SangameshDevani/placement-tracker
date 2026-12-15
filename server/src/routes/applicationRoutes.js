@@ -6,6 +6,7 @@ const {
   createApplicationSchema,
   updateApplicationSchema,
   listQuerySchema,
+  statsQuerySchema,
 } = require('../validators/applicationSchemas');
 
 const router = express.Router();
@@ -13,7 +14,7 @@ const router = express.Router();
 router.use(protect);
 
 // NOTE: /stats must be declared before /:id so "stats" isn't treated as an id.
-router.get('/stats', ctrl.stats);
+router.get('/stats', validate(statsQuerySchema, 'query'), ctrl.stats);
 
 router
   .route('/')

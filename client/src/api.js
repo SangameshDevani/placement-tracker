@@ -61,5 +61,5 @@ export const api = {
   createApplication: (body) => request('/applications', { method: 'POST', body }),
   updateApplication: (id, body) => request(`/applications/${id}`, { method: 'PATCH', body }),
   deleteApplication: (id) => request(`/applications/${id}`, { method: 'DELETE' }),
-  stats: () => request('/applications/stats'),
+  stats: (params) => request('/applications/stats', { params }),
 };
