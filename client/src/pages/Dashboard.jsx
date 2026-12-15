@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import useApplications from '../hooks/useApplications.js';
 import StatsBar from '../components/StatsBar.jsx';
 import Filters from '../components/Filters.jsx';
 import ApplicationTable from '../components/ApplicationTable.jsx';
 import ApplicationForm from '../components/ApplicationForm.jsx';
 import HistoryModal from '../components/HistoryModal.jsx';
-import { localDateString } from '../utils.js';
-
-const DEFAULT_FILTERS = { q: '', status: '', sort: 'newest', page: 1 };
 
 // Strip empty strings before sending; the API treats "" and null as "clear this field".
 const toPayload = (form) =>
@@ -16,52 +14,22 @@ const toPayload = (form) =>
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [debouncedQ, setDebouncedQ] = useState('');
-  const [items, setItems] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const {
+    filters,
+    setFilters,
+    resetFilters,
+    items,
+    pagination,
+    stats,
+    loading,
+    error,
+    setError,
+    refresh,
+  } = useApplications();
   const [editing, setEditing] = useState(null); // null = closed, {} = new, app = edit
   const [historyId, setHistoryId] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const historyApplication = items.find((app) => app._id === historyId);
-
-  // Debounce the search box so we don't fire a request per keystroke.
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedQ(filters.q), 300);
-    return () => clearTimeout(t);
-  }, [filters.q]);
-
-  const loadStats = useCallback(() => {
-    api.stats({ today: localDateString() }).then(({ data }) => setStats(data)).catch(() => {});
-  }, []);
-
-  const loadList = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await api.listApplications({
-        q: debouncedQ,
-        status: filters.status,
-        sort: filters.sort,
-        page: filters.page,
-        limit: 8,
-      });
-      setItems(res.data);
-      setPagination(res.pagination);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [debouncedQ, filters.status, filters.sort, filters.page]);
-
-  useEffect(() => { loadList(); }, [loadList]);
-  useEffect(() => { loadStats(); }, [loadStats]);
-
-  const refresh = () => { loadList(); loadStats(); };
 
   async function handleSave(form) {
     const payload = toPayload(form);
@@ -127,7 +95,7 @@ export default function Dashboard() {
           {hasFilters ? (
             <>
               <p>No applications match your filters.</p>
-              <button className="btn" onClick={() => setFilters(DEFAULT_FILTERS)}>Clear filters</button>
+              <button className="btn" onClick={resetFilters}>Clear filters</button>
             </>
           ) : (
             <>
