@@ -106,6 +106,12 @@ tr:last-child td { border-bottom: none; }
 /* Modal */
 .overlay { position: fixed; inset: 0; background: rgba(20, 24, 40, 0.5); display: grid; place-items: center; padding: 16px; overflow-y: auto; z-index: 10; }
 .modal { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
+.history-modal { max-width: 480px; }
+.history-list { list-style: none; margin: 0; padding: 0; }
+.history-entry { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.history-entry:last-child { border-bottom: none; }
+.history-entry time { text-align: right; }
 .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .history-entry { align-items: flex-start; flex-direction: column; gap: 2px; } .history-entry time { text-align: left; } }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }

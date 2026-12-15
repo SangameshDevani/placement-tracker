@@ -5,6 +5,7 @@ import StatsBar from '../components/StatsBar.jsx';
 import Filters from '../components/Filters.jsx';
 import ApplicationTable from '../components/ApplicationTable.jsx';
 import ApplicationForm from '../components/ApplicationForm.jsx';
+import HistoryModal from '../components/HistoryModal.jsx';
 
 const DEFAULT_FILTERS = { q: '', status: '', sort: 'newest', page: 1 };
 
@@ -22,7 +23,9 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null); // null = closed, {} = new, app = edit
+  const [historyId, setHistoryId] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const historyApplication = items.find((app) => app._id === historyId);
 
   // Debounce the search box so we don't fire a request per keystroke.
   useEffect(() => {
@@ -140,6 +143,7 @@ export default function Dashboard() {
             onStatusChange={handleStatusChange}
             onEdit={setEditing}
             onDelete={handleDelete}
+            onHistory={setHistoryId}
           />
           <div className="pagination">
             <button className="btn small" disabled={pagination.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}>
@@ -161,6 +165,9 @@ export default function Dashboard() {
           onSubmit={handleSave}
           onClose={() => setEditing(null)}
         />
+      )}
+      {historyApplication && (
+        <HistoryModal application={historyApplication} onClose={() => setHistoryId(null)} />
       )}
     </div>
   );

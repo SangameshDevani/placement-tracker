@@ -16,7 +16,7 @@ function DeadlineCell({ app }) {
   return <span className={cls}>{formatDate(app.deadline)}{hint}</span>;
 }
 
-export default function ApplicationTable({ items, onStatusChange, onEdit, onDelete, busyId }) {
+export default function ApplicationTable({ items, onStatusChange, onEdit, onDelete, onHistory, busyId }) {
   return (
     <div className="table-wrap">
       <table>
@@ -59,6 +59,7 @@ export default function ApplicationTable({ items, onStatusChange, onEdit, onDele
               <td>{app.ctc ?? '—'}</td>
               <td>
                 <div className="actions">
+                  <button className="btn small" onClick={() => onHistory(app._id)}>History</button>
                   <button className="btn small" onClick={() => onEdit(app)}>Edit</button>
                   <button className="btn small danger" onClick={() => onDelete(app)}>Delete</button>
                 </div>
