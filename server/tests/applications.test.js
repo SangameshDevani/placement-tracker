@@ -93,6 +93,18 @@ describe('Applications API', () => {
       expect(after.status).toBe(404);
     });
 
+    test('deleting the same application twice returns 404 on the second request', async () => {
+      const { body } = await createApplication(token);
+      const path = `/api/applications/${body.data._id}`;
+
+      const first = await request(app).delete(path).set(authed(token));
+      const second = await request(app).delete(path).set(authed(token));
+
+      expect(first.status).toBe(204);
+      expect(second.status).toBe(404);
+      expect(second.body).toMatchObject({ success: false, message: 'Application not found' });
+    });
+
     test('empty PATCH body is rejected', async () => {
       const { body } = await createApplication(token);
       const res = await request(app)
@@ -100,6 +112,33 @@ describe('Applications API', () => {
         .set(authed(token))
         .send({});
       expect(res.status).toBe(400);
+    });
+
+    test('rejects invalid status and date patches without changing the application', async () => {
+      const { body } = await createApplication(token, {
+        status: 'Applied',
+        deadline: daysFromNow(3),
+      });
+      const id = body.data._id;
+
+      const invalidStatus = await request(app)
+        .patch(`/api/applications/${id}`)
+        .set(authed(token))
+        .send({ status: 'Ghosted' });
+      expect(invalidStatus.status).toBe(400);
+      expect(invalidStatus.body.details.map((d) => d.field)).toContain('status');
+
+      const invalidDate = await request(app)
+        .patch(`/api/applications/${id}`)
+        .set(authed(token))
+        .send({ deadline: 'not-a-date' });
+      expect(invalidDate.status).toBe(400);
+      expect(invalidDate.body.details.map((d) => d.field)).toContain('deadline');
+
+      const unchanged = await request(app).get(`/api/applications/${id}`).set(authed(token));
+      expect(unchanged.body.data.status).toBe('Applied');
+      expect(unchanged.body.data.statusHistory.map((h) => h.status)).toEqual(['Applied']);
+      expect(unchanged.body.data.deadline).toBe(body.data.deadline);
     });
 
     test('a field can be cleared by sending an empty value', async () => {
@@ -188,6 +227,14 @@ describe('Applications API', () => {
       const res = await request(app).get('/api/applications?limit=2&page=2').set(authed(token));
       expect(res.body.data).toHaveLength(1);
       expect(res.body.pagination).toEqual({ page: 2, limit: 2, total: 3, totalPages: 2 });
+    });
+
+    test('returns an empty page with accurate totals beyond the last page', async () => {
+      const res = await request(app).get('/api/applications?limit=2&page=3').set(authed(token));
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual([]);
+      expect(res.body.pagination).toEqual({ page: 3, limit: 2, total: 3, totalPages: 2 });
     });
 
     test('rejects invalid query params', async () => {
